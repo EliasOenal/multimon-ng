@@ -553,9 +553,11 @@ static void pocsag_printmessage(struct demod_state *s, bool sync)
         }
         else
         {
-            char num_string[1024];
-            char alpha_string[1024];
-            char skyper_string[1024];
+            /* Room for every nibble of a full buffer: one digit or character each,
+             * with space left for the <XXX> names of control characters. */
+            char num_string[POCSAG_MESSAGE_BYTES * 2 + 1];
+            char alpha_string[POCSAG_MESSAGE_BYTES * 2 + 1];
+            char skyper_string[POCSAG_MESSAGE_BYTES * 2 + 1];
             int guess_num = 0;
             int guess_alpha = 0;
             int guess_skyper = 0;

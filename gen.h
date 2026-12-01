@@ -88,7 +88,7 @@ struct gen_params {
 			int baud;          /* 512, 1200, or 2400 */
 			int errors;        /* Number of bit errors to inject (0-3) */
 			int invert;        /* Invert output polarity */
-			char message[256];
+			char message[4096]; /* as long a message as the decoder holds */
 		} pocsag;
 		struct {
 			uint64_t info[32]; /* information bits 1-48 of each codeword */
@@ -145,7 +145,7 @@ struct gen_state {
 			float bitph;
 			int baud;
 			unsigned int datalen;
-			unsigned char data[2048];
+			unsigned char data[8192]; /* preamble and the batches of a 4096-character message */
 		} pocsag;
 		struct {
 			unsigned int ph, phinc, bitph;
