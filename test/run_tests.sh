@@ -293,6 +293,14 @@ if [ $GEN_NG_AVAILABLE -eq 1 ]; then
     
     run_gen_decode_test "POCSAG1200 min address" \
         '-P "MinAddr" -A 8 -B 1200' "POCSAG1200" "Address:       8" "MinAddr" || FAILED=1
+
+    # Messages past the old 512-byte buffer (about 585 characters), as e-mail
+    # and alarm gateways send them: every character, the end included.
+    LONG_MSG="$(printf 'Long message line %04d. ' $(seq 1 160))LONGEND"
+    for baud in 512 1200 2400; do
+        run_gen_decode_test "POCSAG$baud alpha 3847 characters" \
+            "-P \"$LONG_MSG\" -A 76543 -B $baud" "POCSAG$baud" "Address:   76543" "Long message line 0001." "Long message line 0160. LONGEND" || FAILED=1
+    done
     
     echo
     echo "POCSAG BCH error correction tests:"
