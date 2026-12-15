@@ -13,6 +13,9 @@
  *      Copyright (C) 2024
  *          Jason Lingohr (jason@lucid.net.au)
  *
+ *      Copyright (C) 2026
+ *          James Fowler (https://github.com/ve6btc)
+ *
  *      POCSAG (Post Office Code Standard Advisory Group)
  *      Radio Paging Decoder
  *
