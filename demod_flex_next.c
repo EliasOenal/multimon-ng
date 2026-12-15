@@ -833,6 +833,21 @@ static void flextime_next_day(unsigned int y, unsigned int m, unsigned int d,
   }
 }
 
+/* The network date now, given the time of day now (day_sec, from
+ * flextime_seconds_of_day).  The date word is the date when it was
+ * received, age_date frames ago: if the time of day is less than that,
+ * midnight has passed since and the date is the next day.  (A component
+ * expires within the hour, so at most one midnight.)  Without the time
+ * there is no telling, and the date is the one received. */
+static void flextime_date_now(const struct Flex_OTA_Time *ot, double day_sec,
+                              unsigned int *y, unsigned int *m, unsigned int *d) {
+  *y = ot->year;
+  *m = ot->month;
+  *d = ot->day;
+  if (ot->has_time && day_sec < (double)ot->age_date * 1.875)
+    flextime_next_day(ot->year, ot->month, ot->day, y, m, d);
+}
+
 /* Check if two dates "agree" -- they are the same date, or one is the
  * next calendar day of the other (handles day/month/year rollover). */
 static int flextime_dates_agree(unsigned int y1, unsigned int m1, unsigned int d1,
@@ -1174,12 +1189,14 @@ static void flextime_emit(struct Flex_Next *flex, char phase) {
   char ota[80];
   int pos = 0;
 
+  double day_sec = ot->has_time ? flextime_seconds_of_day(ot) : 0.0;
+
   if (ot->has_date) {
-    pos += snprintf(ota + pos, sizeof(ota) - pos, "%04u-%02u-%02u",
-                    ot->year, ot->month, ot->day);
+    unsigned int dy, dm, dd;
+    flextime_date_now(ot, day_sec, &dy, &dm, &dd);
+    pos += snprintf(ota + pos, sizeof(ota) - pos, "%04u-%02u-%02u", dy, dm, dd);
   }
   if (ot->has_time) {
-    double day_sec = flextime_seconds_of_day(ot);
     unsigned int out_hour = (unsigned int)(day_sec / 3600.0);
     unsigned int out_min = (unsigned int)((day_sec - out_hour * 3600.0) / 60.0);
     double out_sec = day_sec - out_hour * 3600.0 - out_min * 60.0;
@@ -1398,11 +1415,12 @@ static void flex_next_json_emit(struct Flex_Next *flex, char phase,
       unsigned int j_hour = (unsigned int)(day_sec / 3600.0);
       unsigned int j_min = (unsigned int)((day_sec - j_hour * 3600.0) / 60.0);
       double j_sec = day_sec - j_hour * 3600.0 - j_min * 60.0;
+      unsigned int j_y, j_mo, j_d;
+      flextime_date_now(&flex->ota_time, day_sec, &j_y, &j_mo, &j_d);
 
       char ota_ts[80];
       int ota_pos = snprintf(ota_ts, sizeof(ota_ts), "%04u-%02u-%02u %02u:%02u:%05.2f",
-                             flex->ota_time.year, flex->ota_time.month, flex->ota_time.day,
-                             j_hour, j_min, j_sec);
+                             j_y, j_mo, j_d, j_hour, j_min, j_sec);
       if (flex->ota_time.has_tz) {
         int off = flex->ota_time.tz_offset_min;
         const char *dst_str = flex->ota_time.tz_dst ? "" : " DST";

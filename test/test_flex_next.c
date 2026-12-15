@@ -872,8 +872,52 @@ static void test_flextime_age(void) {
     assert(sec > 60 - 0.01 && sec < 60 + 0.01);
 }
 
+/* Past midnight the date goes on to the next day as well, unless a date
+ * word came after midnight. */
+static void test_flextime_midnight_date(void) {
+    static struct Flex_Next flex;
+    struct Flex_OTA_Time *ot = &flex.ota_time;
+    unsigned int y, m, d;
+
+    /* 2026-12-14 23:56 (standard), date and time confirmed at cycle 14
+     * frame 0; at cycle 0 frame 32, 160 frames on, it is 00:01 on the 15th */
+    memset(&flex, 0, sizeof(flex));
+    flextime_tick(ot, 14 * 128);
+    ot->year = 2026; ot->month = 12; ot->day = 14; ot->has_date = 1;
+    ot->hour = 23; ot->min = 56; ot->has_time = 1;
+    ot->frame_time = 14 * 128;
+    for (unsigned int f = 14 * 128 + 1; f < 1920; f++)
+        flextime_tick(ot, f);
+    for (unsigned int f = 0; f <= 32; f++)
+        flextime_tick(ot, f);
+    assert(ot->has_date && ot->has_time && ot->age_date == 160);
+    clear_output();
+    flextime_emit(&flex, 'A');
+    assert(strstr(output, "|2026-12-15 00:01:00.00\n"));
+
+    /* The date word refreshed after midnight (cycle 0 frame 16) is the 15th
+     * already: no day is added to it */
+    ot->day = 15;
+    ot->age_date = 16;
+    flextime_date_now(ot, flextime_seconds_of_day(ot), &y, &m, &d);
+    assert(y == 2026 && m == 12 && d == 15);
+
+    /* Last day of the year */
+    ot->day = 31;
+    ot->age_date = 160;
+    flextime_date_now(ot, flextime_seconds_of_day(ot), &y, &m, &d);
+    assert(y == 2027 && m == 1 && d == 1);
+
+    /* Before midnight nothing is added */
+    ot->age_time = 64;
+    ot->age_date = 64;
+    flextime_date_now(ot, flextime_seconds_of_day(ot), &y, &m, &d);
+    assert(y == 2026 && m == 12 && d == 31);
+}
+
 int main(void) {
     test_flextime_age();
+    test_flextime_midnight_date();
     for (int mode = 0; mode < 2; mode++) {
         test_pending_window(mode);
         test_reserved_short_messages(mode);
