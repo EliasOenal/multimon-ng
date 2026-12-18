@@ -13,6 +13,9 @@
  *      Copyright (C) 2024
  *          Jason Lingohr (jason@lucid.net.au)
  *
+ *      Copyright (C) 2026
+ *          James Fowler (https://github.com/ve6btc)
+ *
  *      POCSAG (Post Office Code Standard Advisory Group)
  *      Radio Paging Decoder
  *
@@ -553,9 +556,13 @@ static void pocsag_printmessage(struct demod_state *s, bool sync)
         }
         else
         {
-            char num_string[1024];
-            char alpha_string[1024];
-            char skyper_string[1024];
+            /* Numeric uses one output byte per nibble. For alpha and Skyper,
+             * each complete seven-bit character can expand to five bytes in
+             * trtab (e.g. <SOH>), plus one final NUL for the whole string. */
+            enum { POCSAG_ALPHA_OUTPUT_SIZE = (POCSAG_MESSAGE_BYTES * 8 / 7) * 5 + 1 };
+            char num_string[POCSAG_MESSAGE_BYTES * 2 + 1];
+            char alpha_string[POCSAG_ALPHA_OUTPUT_SIZE];
+            char skyper_string[POCSAG_ALPHA_OUTPUT_SIZE];
             int guess_num = 0;
             int guess_alpha = 0;
             int guess_skyper = 0;

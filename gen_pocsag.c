@@ -185,7 +185,7 @@ static int encode_message(const char *msg, int function, uint32_t *codewords, in
         }
     } else {
         /* Alphanumeric encoding: pack 7-bit characters */
-        unsigned char buffer[256] = {0};
+        unsigned char buffer[4096] = {0};
         int bit_count = 0;
         
         int max_chars = (int)(sizeof(buffer) * 8 / 7);
@@ -232,7 +232,7 @@ static int encode_message(const char *msg, int function, uint32_t *codewords, in
 void gen_init_pocsag(struct gen_params *p, struct gen_state *s)
 {
     int i;
-    uint32_t codewords[256];
+    uint32_t codewords[1700];   /* 4096 characters of 7 bits, 20 bits a codeword */
     int num_msg_codewords;
     int frame_position;
     int batch_count;
@@ -244,7 +244,7 @@ void gen_init_pocsag(struct gen_params *p, struct gen_state *s)
     /* Encode the message */
     num_msg_codewords = encode_message(p->p.pocsag.message, 
                                        p->p.pocsag.function,
-                                       codewords, 256);
+                                       codewords, (int)(sizeof(codewords) / sizeof(codewords[0])));
     
     /* Calculate number of batches needed
      * Each batch has 16 codewords (8 frames x 2 codewords)

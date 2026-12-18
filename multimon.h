@@ -46,6 +46,15 @@ extern const float costabf[0x400];
 #define COS(x) costabf[(((x)>>6)&0x3ffu)]
 #define SIN(x) COS((x)+0xc000)
 
+/*
+ * Longest POCSAG message held, in bytes of packed message bits: 4096 bytes is
+ * 8192 nibbles, about 4,680 alphanumeric characters (7 bits each). Pagers and
+ * gateways that relay e-mail or alarm text send single messages far longer
+ * than the 585 or so characters 512 bytes held. A longer message is still
+ * taken as noise ("Message too long").
+ */
+#define POCSAG_MESSAGE_BYTES 4096
+
 /* ---------------------------------------------------------------------- */
 
 enum
@@ -126,7 +135,7 @@ struct demod_state {
             unsigned char inverted;     // auto-detected inverted polarity
             int32_t function;          // POCSAG function
             int32_t address;           // POCSAG address
-            unsigned char buffer[512];
+            unsigned char buffer[POCSAG_MESSAGE_BYTES];
             uint32_t numnibbles;
             uint32_t pocsag_total_error_count;
             uint32_t pocsag_corrected_error_count;
